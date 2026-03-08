@@ -2,13 +2,14 @@ import os
 import discord
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.messages import HumanMessage
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_API_KEY")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 # Set up Gemini via LangChain
-llm = ChatGoogleGenerativeAI(
+agent = ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
     google_api_key=GOOGLE_API_KEY,
 )
@@ -32,13 +33,8 @@ async def on_message(message):
         return
 
     async with message.channel.typing():
-        response = llm.invoke(user_prompt)
-        reply = response.content
-        
-    if len(reply) <= 2000:
-        await message.channel.send(reply)
-    else:
-        for i in range(0, len(reply), 2000):
-            await message.channel.send(reply[i:i+2000])
+        response = agent.invoke([HumanMessage(content=user_prompt)])
+        agent_message = response.content
+        await message.channel.send(agent_message)
 
 client.run(TOKEN)
